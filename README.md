@@ -2,6 +2,8 @@
 
 A minimalist, offline-ready **split-flap Clock, Timer, and Stopwatch** web app inspired by the classic Fliqlo screensaver, built as an installable Progressive Web App (PWA) with zero external dependencies.
 
+![Flipklock Preview](./screenshot.png)
+
 ## Features
 
 - **Authentic Split-Flap Aesthetic**
