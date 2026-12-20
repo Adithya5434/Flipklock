@@ -1,4 +1,4 @@
-const CACHE_NAME = "flipklock-v5";
+const CACHE_NAME = "flipklock-v8";
 const PRECACHE_ASSETS = [
   "./",
   "./styles.css",

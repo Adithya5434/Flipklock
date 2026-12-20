@@ -104,6 +104,10 @@ input {
   font-weight: 700;
 }
 
+body.force-landscape #main-content {
+  transform: rotate(90deg);
+}
+
 #main-content-area {
   position: absolute;
   z-index: 0;
@@ -1012,137 +1016,125 @@ body.modal-open #settings {
   color: rgba(255, 255, 255, 0.8);
 }
 
-/* Show Flaps Hatched Checkbox */
-#settings dd input[type="checkbox"] {
-  display: none;
-  outline: 0;
+/* Settings Popover Rows (Show Flaps, Sound, Scale, Brightness, PWA Install) */
+#appearance-popover {
+  width: 300px;
 }
 
-#settings dd input[type="checkbox"] + label {
-  display: inline-block;
-  box-sizing: border-box;
+.settings-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 12px;
+}
+
+.toggle-row {
+  cursor: pointer;
+}
+
+.toggle-row:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.setting-label {
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 500;
+  text-align: left;
+}
+
+.setting-sub {
+  display: block;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.48);
+  margin-top: 2px;
+  text-align: left;
+}
+
+.install-text {
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+}
+
+.install-row .pill-btn.secondary:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.switch-wrap {
   position: relative;
-  height: 24px;
-  text-align: center;
-  overflow: hidden;
-  font-size: 0;
-  padding: 4px 6px;
-  opacity: 0.85;
+  display: inline-flex;
+  align-items: center;
 }
 
-#settings dd input[type="checkbox"] + label::before {
+.switch-wrap input[type="checkbox"] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.switch-track {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  transition: background-color 0.16s ease;
+}
+
+.switch-track::after {
   content: "";
-  display: inline-block;
-  box-sizing: border-box;
-  border: dashed 1px #fff;
-  border-radius: 3px;
+  position: absolute;
+  top: 2px;
+  left: 2px;
   width: 16px;
   height: 16px;
-  overflow: hidden;
-  margin: 0;
-  background-color: transparent;
-}
-
-#settings dd input[type="checkbox"] + label::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  margin: auto;
-  width: 18px;
-  height: 18px;
-  border-radius: 2px;
-  overflow: hidden;
-  background-position: center center;
-  background-size: auto auto;
-  background-color: transparent;
-  background-image: repeating-linear-gradient(
-    45deg,
-    transparent,
-    transparent 12px,
-    #fff 12px,
-    #fff 13px
-  );
-}
-
-#settings input[type="checkbox"]:checked + label::before {
-  border: solid 1px #fff;
-  background-size: auto auto;
-  background-color: transparent;
-  background-image: repeating-linear-gradient(
-    -45deg,
-    transparent,
-    transparent 3px,
-    #fff 3px,
-    #fff 4px
-  );
-}
-
-#settings input[type="checkbox"]:checked + label::after {
-  display: none;
-}
-
-/* Scale & Brightness Sliders */
-#brightness-container,
-#scale-container {
-  padding: 0 4px 0 24px;
-}
-
-#scale-container::before {
-  content: "";
-  position: absolute;
-  display: block;
-  box-sizing: border-box;
-  width: 6px;
-  height: 6px;
-  top: 14px;
-  left: 5px;
-  margin: 0;
-  border: solid 1px #fff;
-  opacity: 0.8;
-  border-radius: 1px;
-}
-
-#scale-container::after {
-  content: "";
-  position: absolute;
-  display: block;
-  box-sizing: border-box;
-  width: 10px;
-  height: 10px;
-  top: 4px;
-  left: 11px;
-  margin: 0;
-  border: solid 1px #fff;
-  opacity: 0.8;
-  border-radius: 2px;
-}
-
-#brightness-container::before {
-  content: "";
-  position: absolute;
-  display: block;
-  width: 3px;
-  height: 6px;
-  top: 8px;
-  left: 9px;
-  margin: 0;
   border-radius: 50%;
-  border-color: #fff;
-  border-style: solid;
-  border-width: 1px 4px 1px 1px;
-  box-shadow: -8px 0 0 -3px #fff, 8px 0 0 -3px #fff, 0 -8px 0 -3px #fff,
-    0 8px 0 -3px #fff, -6px -6px 0 -3px #fff, -6px 6px 0 -3px #fff,
-    6px -6px 0 -3px #fff, 6px 6px 0 -3px #fff;
-  opacity: 0.8;
+  background: #fff;
+  transition: transform 0.16s ease;
+}
+
+.switch-wrap input[type="checkbox"]:checked + .switch-track {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.switch-wrap input[type="checkbox"]:checked + .switch-track::after {
+  transform: translateX(14px);
+}
+
+.setting-slider-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.setting-slider-wrap input[type="range"] {
+  width: 96px;
+}
+
+.setting-val {
+  width: 36px;
+  text-align: right;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.65);
 }
 
 input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
-  width: 44px;
+  width: 72px;
   height: 2px;
   box-sizing: content-box;
   margin: 0;

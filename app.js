@@ -18,6 +18,8 @@
     showSeconds: false,
     showDate: false,
     sound: true,
+    autoLandscape: false,
+    autoFullscreen: false,
     pinned: false,
     timerDurationSec: 300,
     timerShowHours: false,
@@ -535,17 +537,24 @@
   const hourFormatCloseBtn = document.getElementById("hour-format-close");
   const hourFormatOptions = document.querySelectorAll("#hour-format-list .option-item");
   const bgCheckbox = document.getElementById("bg");
+  const soundCheckbox = document.getElementById("sound-checkbox");
+  const autoLandscapeCheckbox = document.getElementById("auto-landscape-checkbox");
+  const autoFullscreenCheckbox = document.getElementById("auto-fullscreen-checkbox");
   const scaleInput = document.getElementById("scale");
+  const scaleValEl = document.getElementById("scale-val");
   const brightnessInput = document.getElementById("brightness");
+  const brightnessValEl = document.getElementById("brightness-val");
 
   const toggleSecondsBtn = document.getElementById("toggle-seconds");
   const toggleDateBtn = document.getElementById("toggle-date");
   const toggleMusicBtn = document.getElementById("toggle-music-btn");
   const musicActiveDot = document.getElementById("music-active-dot");
-  const toggleSoundBtn = document.getElementById("toggle-sound");
+  const toggleSettingsBtn = document.getElementById("toggle-settings-btn");
+  const appearancePopover = document.getElementById("appearance-popover");
+  const appearanceCloseBtn = document.getElementById("appearance-close-btn");
   const togglePinBtn = document.getElementById("toggle-pin");
-  const installDd = document.getElementById("install-dd");
   const installPwaBtn = document.getElementById("install-pwa-btn");
+  const installStatusText = document.getElementById("install-status-text");
   const toggleFullscreenBtn = document.getElementById("toggle-fullscreen");
 
   const timerPopover = document.getElementById("timer-popover");
@@ -631,7 +640,9 @@
     const vw = document.body.clientWidth || window.innerWidth;
     const vh = document.body.clientHeight || window.innerHeight;
     const isPortrait = vw < vh;
-    document.body.classList.toggle("portrait", isPortrait);
+    const forceLandscape = Boolean(state.autoLandscape && isPortrait);
+    document.body.classList.toggle("portrait", isPortrait && !state.autoLandscape);
+    document.body.classList.toggle("force-landscape", forceLandscape);
 
     const longBase = (currentCardCount === 3 ? 2000 : 1350) + (currentShowMs ? 210 : 0);
     const shortBase = 700;
@@ -639,6 +650,19 @@
     const shortSide = Math.min(vw, vh);
     osp = Math.min(shortSide / shortBase, longSide / longBase);
     applyScale();
+  }
+
+  function applyLandscapeOrientation() {
+    if (state.autoLandscape) {
+      try {
+        screen.orientation?.lock?.("landscape")?.catch?.(() => {});
+      } catch {}
+    } else {
+      try {
+        screen.orientation?.unlock?.();
+      } catch {}
+    }
+    updateLayoutScale();
   }
 
   function setStageGeometry(cardCount, showMs) {
@@ -653,11 +677,13 @@
 
   function applyScale() {
     if (Number(scaleInput.value) !== state.sc) scaleInput.value = state.sc;
+    scaleValEl.textContent = `${Math.round(state.sc)}%`;
     document.documentElement.style.setProperty("--s", String((state.sc / 100) * osp));
   }
 
   function applyBrightness() {
     if (Number(brightnessInput.value) !== state.br) brightnessInput.value = state.br;
+    brightnessValEl.textContent = `${Math.round(state.br)}%`;
     mainContentArea.style.filter = state.br < 100 ? `brightness(${state.br}%)` : "";
   }
 
@@ -1128,9 +1154,11 @@
     lapsPanel.classList.add("hidden");
     musicPopover.classList.add("hidden");
     hourFormatPopover.classList.add("hidden");
+    appearancePopover.classList.add("hidden");
     timerSetBtn.setAttribute("aria-expanded", "false");
     swLapsDrawerBtn.setAttribute("aria-expanded", "false");
     toggleMusicBtn.setAttribute("aria-expanded", "false");
+    toggleSettingsBtn.setAttribute("aria-expanded", "false");
     tfBtn.setAttribute("aria-expanded", "false");
     document.body.classList.remove("modal-open");
     if (wasOpen) {
@@ -1161,20 +1189,62 @@
     toggleSecondsBtn.setAttribute("aria-pressed", String(state.showSeconds));
     toggleDateBtn.setAttribute("aria-pressed", String(state.showDate));
 
-    toggleSoundBtn.setAttribute("aria-pressed", String(state.sound));
-    toggleSoundBtn.querySelector(".icon-sound-on").classList.toggle("hidden", !state.sound);
-    toggleSoundBtn.querySelector(".icon-sound-off").classList.toggle("hidden", state.sound);
+    soundCheckbox.checked = Boolean(state.sound);
+    autoLandscapeCheckbox.checked = Boolean(state.autoLandscape);
+    autoFullscreenCheckbox.checked = Boolean(state.autoFullscreen);
 
     togglePinBtn.setAttribute("aria-pressed", String(state.pinned));
     document.body.classList.toggle("pinned", state.pinned);
 
+    updateInstallUI();
     applyScale();
     applyBrightness();
   }
 
+  function updateInstallUI() {
+    const isStandalone =
+      window.matchMedia?.("(display-mode: standalone)")?.matches ||
+      window.navigator.standalone === true;
+
+    if (isStandalone) {
+      installPwaBtn.disabled = true;
+      installPwaBtn.textContent = "Installed";
+      installStatusText.textContent = "Running as installed app";
+    } else if (deferredInstallPrompt) {
+      installPwaBtn.disabled = false;
+      installPwaBtn.textContent = "Install";
+      installStatusText.textContent = "Ready to install offline PWA";
+    } else if (
+      location.protocol !== "https:" &&
+      location.hostname !== "localhost" &&
+      location.hostname !== "127.0.0.1"
+    ) {
+      installPwaBtn.disabled = true;
+      installPwaBtn.textContent = "Install";
+      installStatusText.textContent = "Requires localhost or HTTPS";
+    } else {
+      installPwaBtn.disabled = true;
+      installPwaBtn.textContent = "Install";
+      installStatusText.textContent = "Use browser menu if not prompted";
+    }
+  }
+
+  async function enterFullscreen() {
+    if (document.fullscreenElement) return true;
+    const fn = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+    if (!fn) return false;
+    try {
+      await fn.call(document.documentElement);
+      if (state.autoLandscape) applyLandscapeOrientation();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function toggleFullscreen() {
     if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen?.().catch(() => {});
+      enterFullscreen();
     } else {
       document.exitFullscreen?.().catch(() => {});
     }
@@ -1361,6 +1431,13 @@
       musicPlayer.audioEl.loop = !(state.musicAutoplayNext && musicPlayer.userTracks.length > 1);
     });
 
+    // Settings popover controls
+    toggleSettingsBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      togglePopover(appearancePopover, toggleSettingsBtn);
+    });
+    appearanceCloseBtn.addEventListener("click", closePopovers);
+
     // Close popovers when clicking outside
     document.addEventListener("click", (e) => {
       const openCases = [
@@ -1368,6 +1445,7 @@
         [lapsPanel, swLapsDrawerBtn],
         [musicPopover, toggleMusicBtn],
         [hourFormatPopover, tfBtn],
+        [appearancePopover, toggleSettingsBtn],
       ];
       for (const [panel, trigger] of openCases) {
         if (
@@ -1402,11 +1480,27 @@
     });
     brightnessInput.addEventListener("change", () => saveState());
 
-    toggleSoundBtn.addEventListener("click", () => {
-      state.sound = !state.sound;
+    soundCheckbox.addEventListener("change", (e) => {
+      state.sound = e.target.checked;
       saveState();
       syncAppearanceUI();
       if (state.sound) getAudioContext(true);
+    });
+
+    autoLandscapeCheckbox.addEventListener("change", (e) => {
+      state.autoLandscape = e.target.checked;
+      saveState();
+      syncAppearanceUI();
+      applyLandscapeOrientation();
+    });
+
+    autoFullscreenCheckbox.addEventListener("change", (e) => {
+      state.autoFullscreen = e.target.checked;
+      saveState();
+      syncAppearanceUI();
+      if (state.autoFullscreen) {
+        enterFullscreen();
+      }
     });
 
     togglePinBtn.addEventListener("click", () => {
@@ -1428,7 +1522,7 @@
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
-      installDd.classList.remove("hidden");
+      updateInstallUI();
     });
 
     installPwaBtn.addEventListener("click", async () => {
@@ -1436,12 +1530,12 @@
       deferredInstallPrompt.prompt();
       await deferredInstallPrompt.userChoice;
       deferredInstallPrompt = null;
-      installDd.classList.add("hidden");
+      updateInstallUI();
     });
 
     window.addEventListener("appinstalled", () => {
       deferredInstallPrompt = null;
-      installDd.classList.add("hidden");
+      updateInstallUI();
     });
 
     // Keyboard shortcuts
@@ -1479,6 +1573,8 @@
       } else if (e.key.toLowerCase() === "m") {
         if (e.shiftKey) musicPlayer.toggle();
         else togglePopover(musicPopover, toggleMusicBtn);
+      } else if (e.key.toLowerCase() === "g") {
+        togglePopover(appearancePopover, toggleSettingsBtn);
       } else if (e.key.toLowerCase() === "f") {
         toggleFullscreen();
       } else if (e.key.toLowerCase() === "h") {
@@ -1518,6 +1614,30 @@
     musicPlayer.loadUserTracks();
     switchMode(state.mode);
     updateLayoutScale();
+    if (state.autoLandscape) applyLandscapeOrientation();
+    if (state.autoFullscreen) {
+      enterFullscreen().then((entered) => {
+        if (entered) return;
+        const onFirstGesture = async () => {
+          if (!state.autoFullscreen || document.fullscreenElement) {
+            cleanup();
+            return;
+          }
+          const ok = await enterFullscreen();
+          if (ok) cleanup();
+        };
+        const cleanup = () => {
+          document.removeEventListener("pointerdown", onFirstGesture, true);
+          document.removeEventListener("click", onFirstGesture, true);
+          document.removeEventListener("touchstart", onFirstGesture, true);
+          document.removeEventListener("keydown", onFirstGesture, true);
+        };
+        document.addEventListener("pointerdown", onFirstGesture, true);
+        document.addEventListener("click", onFirstGesture, true);
+        document.addEventListener("touchstart", onFirstGesture, true);
+        document.addEventListener("keydown", onFirstGesture, true);
+      });
+    }
     wakeHoverHud();
     registerServiceWorker();
 
