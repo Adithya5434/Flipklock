@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Flipklock">
+  <title>Flipklock - Flip Clock, Timer &amp; Stopwatch</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="loader"></div>
+
+  <!-- Optional subtle date / mode status pill -->
+  <div id="top-hud" aria-live="polite">
+    <span id="status-pill" class="hud-pill hidden"></span>
+  </div>
+
+  <!-- Main Flipklock Flip Clock Stage -->
+  <div id="main">
+    <div id="main-content" data-cards="2" data-ms="0">
+      <div id="main-content-area">
+        <div class="flips" id="card-0" data-card="0">
+          <div class="flip card-0 top"><span></span></div>
+          <div class="flip card-0 bottom"><span></span></div>
+        </div>
+        <div class="flips" id="card-1" data-card="1">
+          <div class="flip card-1 top"><span></span></div>
+          <div class="flip card-1 bottom"><span></span></div>
+        </div>
+        <div class="flips" id="card-2" data-card="2">
+          <div class="flip card-2 top"><span></span></div>
+          <div class="flip card-2 bottom"><span></span></div>
+        </div>
+        <!-- Matching Flipklock-themed mini card for Stopwatch centiseconds -->
+        <div class="sw-ms-card hidden" id="sw-ms-card" aria-label="Centiseconds">
+          <div class="ms-half top"><span>00</span></div>
+          <div class="ms-half bottom"><span>00</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thin bottom progress line for Timer -->
+  <div id="timer-progress-track" class="hidden" aria-hidden="true">
+    <div id="timer-progress-bar"></div>
+  </div>
+
+  <!-- Timer Popover (Custom Duration + Custom Presets) -->
+  <div id="timer-popover" class="glass-panel hidden" role="dialog" aria-label="Set Timer Duration">
+    <div class="panel-header">
+      <span>Set Timer &amp; Presets</span>
+      <button type="button" id="timer-popover-close" class="icon-btn" title="Close" aria-label="Close">
+        <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
+      </button>
+    </div>
+    <div class="timer-inputs">
+      <label class="time-field">
+        <span>H</span>
+        <input id="timer-input-h" type="number" min="0" max="99" value="0">
+      </label>
+      <span class="time-sep">:</span>
+      <label class="time-field">
+        <span>M</span>
+        <input id="timer-input-m" type="number" min="0" max="59" value="5">
+      </label>
+      <span class="time-sep">:</span>
+      <label class="time-field">
+        <span>S</span>
+        <input id="timer-input-s" type="number" min="0" max="59" value="0">
+      </label>
+      <button type="button" id="timer-apply-btn" class="pill-btn primary">Apply</button>
+    </div>
+    <div class="preset-save-row">
+      <input id="preset-label-input" type="text" maxlength="16" placeholder="Preset name (optional)" aria-label="Preset name">
+      <button type="button" id="preset-add-btn" class="pill-btn secondary">+ Add Preset</button>
+    </div>
+    <div class="preset-section-label">Presets</div>
+    <div class="preset-row" id="builtin-presets-row">
+      <button type="button" class="preset-chip" data-seconds="60">1m</button>
+      <button type="button" class="preset-chip" data-seconds="300">5m</button>
+      <button type="button" class="preset-chip" data-seconds="600">10m</button>
+      <button type="button" class="preset-chip" data-seconds="900">15m</button>
+      <button type="button" class="preset-chip" data-seconds="1500">25m</button>
+      <button type="button" class="preset-chip" data-seconds="2700">45m</button>
+      <button type="button" class="preset-chip" data-seconds="3600">1h</button>
+    </div>
+    <div id="custom-presets-wrap" class="hidden">
+      <div class="preset-section-label">Custom</div>
+      <div class="preset-row" id="custom-presets-row"></div>
+    </div>
+  </div>
+
+  <!-- Stopwatch Laps Popover -->
+  <div id="laps-panel" class="glass-panel hidden" role="region" aria-label="Stopwatch Laps">
+    <div class="panel-header">
+      <span>Laps</span>
+      <div class="panel-header-actions">
+        <button type="button" id="laps-clear-btn" class="text-btn">Clear</button>
+        <button type="button" id="laps-close-btn" class="icon-btn" title="Close" aria-label="Close">
+          <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="laps-empty" class="laps-empty">No laps recorded yet. Press L or click Lap while running.</div>
+    <ul id="laps-list" class="laps-list"></ul>
+  </div>
+
+  <!-- Background Music Player & Settings Popover -->
+  <div id="music-popover" class="glass-panel hidden" role="dialog" aria-label="Background Music Settings">
+    <div class="panel-header">
+      <span>Background Music</span>
+      <div class="panel-header-actions">
+        <button type="button" id="music-add-btn" class="text-btn">+ Add Files</button>
+        <input type="file" id="music-file-input" accept="audio/*" multiple class="hidden">
+        <button type="button" id="music-close-btn" class="icon-btn" title="Close" aria-label="Close">
+          <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Now Playing Controls -->
+    <div class="music-now-playing">
+      <div class="music-track-info">
+        <div id="music-current-title" class="music-current-title">No music added</div>
+        <div id="music-current-meta" class="music-current-meta">Click + Add Files to add audio</div>
+      </div>
+      <div class="music-transport">
+        <button type="button" id="music-prev-btn" class="icon-btn" title="Previous Track" aria-label="Previous Track" disabled>
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M3 3h2v10H3V3zm3.5 5L13 3v10L6.5 8z"/></svg>
+        </button>
+        <button type="button" id="music-play-btn" class="pill-btn primary music-play-pill" aria-label="Play or Pause Music" disabled>
+          <svg class="icon-play" viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M4 2.5v11l9-5.5-9-5.5z"/></svg>
+          <svg class="icon-pause hidden" viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>
+        </button>
+        <button type="button" id="music-next-btn" class="icon-btn" title="Next Track" aria-label="Next Track" disabled>
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M11 3h2v10h-2V3zM3 3l6.5 5L3 13V3z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Volume & Autoplay Settings -->
+    <div class="music-settings-row">
+      <label class="music-vol-label">
+        <span>Loudness</span>
+        <input id="music-volume" type="range" min="0" max="100" value="45" step="1" aria-label="Music Loudness">
+        <span id="music-volume-val" class="vol-val">45%</span>
+      </label>
+      <label class="music-toggle-label">
+        <input id="music-autoplay" type="checkbox" checked>
+        <span>Autoplay next</span>
+      </label>
+    </div>
+
+    <!-- Track Selector List -->
+    <ul id="music-track-list" class="music-track-list"></ul>
+  </div>
+
+  <!-- Hour Format Glass Popover -->
+  <div id="hour-format-popover" class="glass-panel hidden" role="dialog" aria-label="Hour Format">
+    <div class="panel-header">
+      <span>Hour Format</span>
+      <button type="button" id="hour-format-close" class="icon-btn" title="Close" aria-label="Close">
+        <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg>
+      </button>
+    </div>
+    <ul class="option-list" id="hour-format-list">
+      <li><button type="button" class="option-item" data-tf="0"><span class="opt-label">1–12 AM/PM</span><span class="opt-example">1, 2 … 12</span></button></li>
+      <li><button type="button" class="option-item" data-tf="3"><span class="opt-label">01–12 AM/PM</span><span class="opt-example">01, 02 … 12</span></button></li>
+      <li><button type="button" class="option-item" data-tf="1"><span class="opt-label">00–23</span><span class="opt-example">00, 01 … 23</span></button></li>
+      <li><button type="button" class="option-item" data-tf="2"><span class="opt-label">0–23</span><span class="opt-example">0, 1 … 23</span></button></li>
+    </ul>
+  </div>
+
+  <!-- Flipklock Horizontal Hover Control Dock -->
+  <div id="settings" role="toolbar" aria-label="Flipklock Controls">
+    <dl>
+      <!-- Mode Switcher -->
+      <dd class="mode-dd" title="Mode (1: Clock, 2: Timer, 3: Stopwatch)">
+        <div class="segmented" id="mode-switch">
+          <button type="button" class="seg-btn active" data-mode="clock">Clock</button>
+          <button type="button" class="seg-btn" data-mode="timer">Timer</button>
+          <button type="button" class="seg-btn" data-mode="stopwatch">Stopwatch</button>
+        </div>
+      </dd>
+
+      <dd class="dock-sep" aria-hidden="true"></dd>
+
+      <!-- Clock Mode Controls -->
+      <dd class="mode-group mode-clock" title="Hour Format">
+        <button type="button" id="tf-btn" class="dock-btn" aria-expanded="false" aria-label="Hour Format">
+          <span id="tf-container" data-tf="12"></span>
+        </button>
+      </dd>
+      <dd class="mode-group mode-clock" title="Show Seconds (S)">
+        <button type="button" id="toggle-seconds" class="dock-btn" aria-pressed="false">
+          <span class="badge-text">SEC</span>
+        </button>
+      </dd>
+      <dd class="mode-group mode-clock" title="Show Date">
+        <button type="button" id="toggle-date" class="dock-btn" aria-pressed="false">
+          <span class="badge-text">DATE</span>
+        </button>
+      </dd>
+
+      <!-- Timer Mode Controls -->
+      <dd class="mode-group mode-timer hidden" title="Start / Pause Timer (Space)">
+        <button type="button" id="timer-toggle-btn" class="dock-btn accent-btn" aria-label="Start Timer">
+          <svg class="icon-play" viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><path d="M4 2.5v11l9-5.5-9-5.5z"/></svg>
+          <svg class="icon-pause hidden" viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>
+          <span id="timer-toggle-label">Start</span>
+        </button>
+      </dd>
+      <dd class="mode-group mode-timer hidden" title="Reset Timer (R)">
+        <button type="button" id="timer-reset-btn" class="dock-btn" aria-label="Reset Timer">
+          <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9L2.5 5.5"/><path d="M2.5 2.5v3h3"/></svg>
+        </button>
+      </dd>
+      <dd class="mode-group mode-timer hidden" title="Set Duration &amp; Presets">
+        <button type="button" id="timer-set-btn" class="dock-btn" aria-expanded="false">
+          <span class="badge-text">SET</span>
+        </button>
+      </dd>
+      <dd class="mode-group mode-timer hidden" title="Show Hours Card (HH:MM:SS)">
+        <button type="button" id="timer-hours-btn" class="dock-btn" aria-pressed="false">
+          <span class="badge-text">HH</span>
+        </button>
+      </dd>
+
+      <!-- Stopwatch Mode Controls -->
+      <dd class="mode-group mode-stopwatch hidden" title="Start / Pause Stopwatch (Space)">
+        <button type="button" id="sw-toggle-btn" class="dock-btn accent-btn" aria-label="Start Stopwatch">
+          <svg class="icon-play" viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><path d="M4 2.5v11l9-5.5-9-5.5z"/></svg>
+          <svg class="icon-pause hidden" viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>
+          <span id="sw-toggle-label">Start</span>
+        </button>
+      </dd>
+      <dd class="mode-group mode-stopwatch hidden" title="Lap (L)">
+        <button type="button" id="sw-lap-btn" class="dock-btn" disabled>
+          <span class="badge-text">LAP</span>
+        </button>
+      </dd>
+      <dd class="mode-group mode-stopwatch hidden" title="Reset Stopwatch (R)">
+        <button type="button" id="sw-reset-btn" class="dock-btn" aria-label="Reset Stopwatch">
+          <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9L2.5 5.5"/><path d="M2.5 2.5v3h3"/></svg>
+        </button>
+      </dd>
+      <dd class="mode-group mode-stopwatch hidden" title="Show Laps">
+        <button type="button" id="sw-laps-drawer-btn" class="dock-btn" aria-expanded="false">
+          <span class="badge-text">LAPS <em id="laps-count-badge">0</em></span>
+        </button>
+      </dd>
+      <dd class="mode-group mode-stopwatch hidden" title="Show Hours Card (HH:MM:SS)">
+        <button type="button" id="sw-hours-btn" class="dock-btn" aria-pressed="false">
+          <span class="badge-text">HH</span>
+        </button>
+      </dd>
+
+      <dd class="dock-sep" aria-hidden="true"></dd>
+
+      <!-- Appearance Controls -->
+      <dd title="Show Flaps (B)" id="bg-container">
+        <input id="bg" type="checkbox" tabindex="-1">
+        <label for="bg">Show Flaps</label>
+      </dd>
+      <dd title="Scale">
+        <label id="scale-container">
+          <input id="scale" type="range" min="50" max="100" value="100" step="0.5" tabindex="-1" aria-label="Scale">
+        </label>
+      </dd>
+      <dd title="Brightness">
+        <label id="brightness-container">
+          <input id="brightness" type="range" min="50" max="100" value="100" step="0.5" tabindex="-1" aria-label="Brightness">
+        </label>
+      </dd>
+
+      <dd class="dock-sep" aria-hidden="true"></dd>
+
+      <!-- Music, Sound Effects, Pin, Install & Fullscreen -->
+      <dd title="Background Music (M)">
+        <button type="button" id="toggle-music-btn" class="dock-btn" aria-expanded="false" aria-label="Background Music">
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5V4l7-1.5V11"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="11" r="1.5"/></svg>
+          <span id="music-active-dot" class="music-dot hidden" aria-hidden="true"></span>
+        </button>
+      </dd>
+      <dd title="Sound Effects (Flip Click &amp; Timer Chime)">
+        <button type="button" id="toggle-sound" class="dock-btn" aria-pressed="true" aria-label="Toggle Sound">
+          <svg class="icon-sound-on" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5"/></svg>
+          <svg class="icon-sound-off hidden" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z"/><path d="M11 6l3 4M14 6l-3 4"/></svg>
+        </button>
+      </dd>
+      <dd title="Pin Controls (H)">
+        <button type="button" id="toggle-pin" class="dock-btn" aria-pressed="false" aria-label="Pin Controls">
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5l4 4-2 2-1.5-.5-2.5 2.5.5 2-1.5 1.5-2.5-2.5-2.5 2.5 2.5-2.5-2.5-2.5 1.5-1.5 2 .5 2.5-2.5-.5-1.5z"/></svg>
+        </button>
+      </dd>
+      <dd id="install-dd" class="hidden" title="Install App (PWA)">
+        <button type="button" id="install-pwa-btn" class="dock-btn" aria-label="Install App">
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v7.5m0 0L5 7m3 3l3-3"/><path d="M2.5 11.5v2h11v-2"/></svg>
+        </button>
+      </dd>
+      <dd title="Fullscreen (F)">
+        <button type="button" id="toggle-fullscreen" class="dock-btn" aria-pressed="false" aria-label="Toggle Fullscreen">
+          <svg class="icon-fs-enter" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>
+          <svg class="icon-fs-exit hidden" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5V6H2.5M10 2.5V6h3.5M13.5 10H10v3.5M2.5 10H6v3.5"/></svg>
+        </button>
+      </dd>
+    </dl>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
